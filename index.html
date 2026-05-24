@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>식품 영양&칼로리 정보</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header>
+  <h1>🍽️ 식품 영양&칼로리 정보</h1>
+  <p>음식·가공식품·원재료의 영양성분과 칼로리를 검색하세요</p>
+</header>
+
+<div class="search-wrapper">
+  <div class="search-card">
+    <div class="search-tabs">
+      <button class="tab-btn active" data-mode="name">음식·요리</button>
+      <button class="tab-btn" data-mode="processed">가공식품·과자</button>
+      <button class="tab-btn" data-mode="raw">원재료·농수산물</button>
+      <button class="tab-btn" data-mode="barcode">바코드</button>
+    </div>
+    <div class="input-row">
+      <input type="text" id="searchInput"
+        placeholder="예) 김치찌개, pasta, 신라면"
+        autocomplete="off" />
+      <button class="btn-search" id="searchBtn">검색</button>
+    </div>
+    <p class="search-hint" id="searchHint">한글·영문·바코드 번호 모두 입력 가능합니다</p>
+    <div class="cuisine-chips visible" id="cuisineChips">
+      <button class="cuisine-chip" data-cuisine="korean">🍚 한식</button>
+      <button class="cuisine-chip" data-cuisine="bunsik">🥢 분식</button>
+      <button class="cuisine-chip" data-cuisine="western">🍕 양식</button>
+      <button class="cuisine-chip" data-cuisine="japanese">🍜 일식</button>
+      <button class="cuisine-chip" data-cuisine="chinese">🥟 중식</button>
+      <button class="cuisine-chip" data-cuisine="other">🌍 기타</button>
+    </div>
+    <div class="category-chips" id="categoryChips">
+      <button class="category-chip" data-cat="vegetable" data-en="vegetable">🥦 채소</button>
+      <button class="category-chip" data-cat="fruit" data-en="fruit">🍎 과일</button>
+      <button class="category-chip" data-cat="fish" data-en="fish seafood">🐟 생선·해산물</button>
+      <button class="category-chip" data-cat="meat" data-en="meat">🥩 육류</button>
+      <button class="category-chip" data-cat="grain" data-en="grain rice">🌾 곡류·두류</button>
+      <button class="category-chip" data-cat="dairy" data-en="egg dairy">🥚 달걀·유제품</button>
+      <button class="category-chip" data-cat="mushroom" data-en="mushroom">🍄 버섯·해조류</button>
+    </div>
+    <div class="category-chips" id="processedChips">
+      <button class="category-chip" data-pcat="snack">🍿 과자·스낵</button>
+      <button class="category-chip" data-pcat="icecream">🍦 아이스크림</button>
+      <button class="category-chip" data-pcat="chocolate">🍫 초콜릿·캔디</button>
+      <button class="category-chip" data-pcat="beverage">🥤 음료·주스</button>
+      <button class="category-chip" data-pcat="dairy2">🥛 유제품·유음료</button>
+      <button class="category-chip" data-pcat="instant">🍜 즉석·편의식품</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p>정보를 불러오는 중입니다...</p>
+  </div>
+
+  <div class="message-box error" id="errorBox">
+    <div class="icon">⚠️</div>
+    <h3>오류가 발생했습니다</h3>
+    <p id="errorMsg">잠시 후 다시 시도해주세요.</p>
+  </div>
+
+  <div class="message-box empty" id="emptyBox">
+    <div class="icon">🔍</div>
+    <h3>검색 결과가 없습니다</h3>
+    <p>다른 키워드나 영문 표기로 다시 검색해보세요.<br>
+      예) 김치찌개 → kimchi / 신라면 바코드 → 8801043018487</p>
+  </div>
+
+  <div class="result-section" id="resultSection">
+    <div class="food-name-header">
+      <h2 id="resultFoodName"></h2>
+      <span class="source-badge" id="resultSource"></span>
+    </div>
+
+    <div class="card" id="nutritionCard">
+      <div class="card-header">
+        <span class="card-icon">📊</span>
+        <h3>영양성분</h3>
+      </div>
+      <div class="card-body">
+        <div class="calorie-highlight">
+          <div class="cal-value" id="calorieValue">-</div>
+          <div class="cal-label">칼로리 (Calories) · 100g 기준</div>
+        </div>
+        <div class="nutrition-grid" id="nutritionGrid"></div>
+        <div class="nutrition-toggle" id="nutritionToggleWrap" style="display:none">
+          <button class="btn-toggle" id="nutritionToggle">상세 영양소 더보기 ▾</button>
+        </div>
+        <div class="nutrition-detail" id="nutritionDetail"></div>
+      </div>
+    </div>
+
+    <div class="card" id="ingredientsCard" style="display:none">
+      <div class="card-header">
+        <span class="card-icon">🥕</span>
+        <h3>재료</h3>
+      </div>
+      <div class="card-body" id="ingredientsBody"></div>
+    </div>
+
+    <!-- 원재료 탭: 이 재료로 만들 수 있는 요리 -->
+    <div class="card" id="relatedMealsCard" style="display:none">
+      <div class="card-header">
+        <span class="card-icon">🍳</span>
+        <h3>이 재료로 만드는 요리</h3>
+      </div>
+      <div class="card-body">
+        <div class="related-meals-grid" id="relatedMealsGrid"></div>
+      </div>
+    </div>
+
+    <!-- 레시피 카드 (음식·요리 검색 + 원재료 선택 레시피 공용) -->
+    <div class="card" id="recipeCard" style="display:none">
+      <div class="card-header">
+        <span class="card-icon">👨‍🍳</span>
+        <h3 id="recipeCardTitle">요리 레시피</h3>
+      </div>
+      <div class="card-body" id="recipeBody"></div>
+    </div>
+
+    <!-- 레시피 외부 링크 카드 -->
+    <div class="card" id="recipeFallbackCard" style="display:none">
+      <div class="card-header">
+        <span class="card-icon">🍳</span>
+        <h3>레시피 보기</h3>
+      </div>
+      <div class="card-body" id="recipeFallbackBody"></div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <p>데이터: <a href="https://www.mfds.go.kr" target="_blank">식품의약품안전처</a> ·
+    <a href="https://fdc.nal.usda.gov" target="_blank">USDA FoodData</a> ·
+    <a href="https://world.openfoodfacts.org" target="_blank">Open Food Facts</a> ·
+    <a href="https://data.go.kr" target="_blank">공공데이터포털</a>
+  </p>
+</footer>
+
+<script src="config.js"></script>
+<script>
+/* ── 유틸 ── */
+const isKorean  = s => /[가-힣]/.test(s);
+const isBarcode = s => /^\d{8,14}$/.test(s.trim());
+const fmt = (v, unit = 'g', d = 1) =>
+  (v === null || v === undefined || isNaN(v)) ? '-' : `${parseFloat(v).toFixed(d)}${unit}`;
+
+function el(id) { return document.getElementById(id); }
+
+function resetUI() {
+  ['loading','errorBox','emptyBox'].forEach(id => el(id).style.display = 'none');
+  // 빈 결과 메시지를 기본값으로 복원
+  el('emptyBox').querySelector('p').innerHTML =
+    '다른 키워드나 영문 표기로 다시 검색해보세요.<br>예) 김치찌개 → kimchi / 신라면 바코드 → 8801043018487';
+  el('resultSection').style.display = 'none';
+  el('ingredientsCard').style.display = 'none';
+  el('relatedMealsCard').style.display = 'none';
+  el('recipeCard').style.display = 'none';
+  el('recipeFallbackCard').style.display = 'none';
+  el('nutritionDetail').className = 'nutrition-detail';
+  el('nutritionToggleWrap').style.display = 'none';
+}
+
+function showLoading()  { resetUI(); el('loading').style.display = 'block'; }
+function showEmpty()    { resetUI(); el('emptyBox').style.display = 'block'; }
+function showError(msg) {
+  resetUI();
+  el('errorMsg').textContent = msg || '잠시 후 다시 시도해주세요.';
+  el('errorBox').style.display = 'block';
+}
+
+/* ── 탭 ── */
+let currentMode      = 'name';
+let selectedCuisine  = null;  // 음식·요리 탭의 선택된 분류
+let selectedCategory = null;  // 원재료 탭의 선택된 카테고리
+
+// TheMealDB 지역(area) 매핑
+const CUISINE_AREAS = {
+  western:  ['American', 'Italian', 'French', 'British', 'Spanish', 'Greek'],
+  japanese: ['Japanese'],
+  chinese:  ['Chinese'],
+  other:    ['Indian', 'Thai', 'Vietnamese', 'Mexican', 'Turkish', 'Malaysian'],
+};
+
+const CUISINE_PLACEHOLDERS = {
+  korean:   '예) 김치찌개, 된장찌개, 불고기, 삼겹살',
+  bunsik:   '예) 떡볶이, 김밥, 순대, 어묵, 라면, 만두',
+  western:  '예) pasta, pizza, steak, risotto',
+  japanese: '예) sushi, ramen, tempura, udon',
+  chinese:  '예) 짜장면, dim sum, fried rice, kung pao',
+  other:    '예) curry, pho, kebab, tacos',
+};
+
+// 한국 경로(searchKorean)를 사용하는 분류 목록
+const KOREAN_CUISINE_KEYS = ['korean', 'bunsik'];
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMode          = btn.dataset.mode;
+    selectedCuisine      = null;
+    selectedCategory     = null;
+    selectedProcessedCat = null;
+    document.querySelectorAll('.cuisine-chip, .category-chip').forEach(c => c.classList.remove('selected'));
+
+    if (currentMode === 'barcode') {
+      el('searchInput').placeholder = '예) 8801043018487 (바코드 13자리)';
+      el('searchHint').textContent  = '제품 포장지의 바코드 번호를 입력하세요';
+      el('cuisineChips').classList.remove('visible');
+      el('categoryChips').classList.remove('visible');
+      el('processedChips').classList.remove('visible');
+    } else if (currentMode === 'raw') {
+      el('searchInput').placeholder = '예) 당근, 고등어, 사과, broccoli';
+      el('searchHint').textContent  = '카테고리를 먼저 선택하거나 원재료 이름을 바로 입력하세요';
+      el('cuisineChips').classList.remove('visible');
+      el('categoryChips').classList.add('visible');
+      el('processedChips').classList.remove('visible');
+    } else if (currentMode === 'processed') {
+      el('searchInput').placeholder = '예) 새우깡, 초코파이, 하겐다즈, 포카칩, Oreo';
+      el('searchHint').textContent  = '한글·영문 제품명 모두 검색 가능 · 국내외 가공식품';
+      el('cuisineChips').classList.remove('visible');
+      el('categoryChips').classList.remove('visible');
+      el('processedChips').classList.add('visible');
+    } else {
+      el('searchInput').placeholder = '예) 김치찌개, pasta, 삼겹살';
+      el('searchHint').textContent  = '분류를 선택하거나 음식 이름을 바로 입력하세요';
+      el('cuisineChips').classList.add('visible');
+      el('categoryChips').classList.remove('visible');
+      el('processedChips').classList.remove('visible');
+    }
+    el('searchInput').value = '';
+    el('searchInput').focus();
+  });
+});
+
+// 음식 분류 칩 클릭
+document.querySelectorAll('.cuisine-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const same = chip.classList.contains('selected');
+    document.querySelectorAll('.cuisine-chip').forEach(c => c.classList.remove('selected'));
+    if (!same) {
+      chip.classList.add('selected');
+      selectedCuisine = chip.dataset.cuisine;
+      el('searchInput').placeholder = CUISINE_PLACEHOLDERS[selectedCuisine] || '음식 이름을 입력하세요';
+    } else {
+      // 재클릭 시 선택 해제
+      selectedCuisine = null;
+      el('searchInput').placeholder = '예) 김치찌개, pasta, 삼겹살';
+    }
+    el('searchInput').focus();
+  });
+});
+
+// 가공식품 칩 클릭
+const PROCESSED_PLACEHOLDERS = {
+  snack:     '예) 새우깡, 포카칩, 프링글스, 도리토스, 오레오',
+  icecream:  '예) 하겐다즈, 메로나, 빵빠레, 투게더, 설레임',
+  chocolate: '예) 빼빼로, 킨더, 토블레론, 허쉬, 가나초콜릿',
+  beverage:  '예) 제로콜라, 파워에이드, 포카리스웨트, 오렌지주스',
+  dairy2:    '예) 서울우유, 요플레, 빙그레바나나맛우유, 아이스크림',
+  instant:   '예) 신라면, 진라면, 불닭볶음면, 햇반, 참치캔',
+};
+
+let selectedProcessedCat = null;
+
+document.querySelectorAll('#processedChips .category-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const same = chip.classList.contains('selected');
+    document.querySelectorAll('#processedChips .category-chip').forEach(c => c.classList.remove('selected'));
+    if (!same) {
+      chip.classList.add('selected');
+      selectedProcessedCat = chip.dataset.pcat;
+      el('searchInput').placeholder = PROCESSED_PLACEHOLDERS[selectedProcessedCat] || '제품명을 입력하세요';
+    } else {
+      selectedProcessedCat = null;
+      el('searchInput').placeholder = '예) 새우깡, 초코파이, 하겐다즈, 포카칩, Oreo';
+    }
+    el('searchInput').focus();
+  });
+});
+
+// 카테고리 칩 클릭
+const CHIP_PLACEHOLDERS = {
+  vegetable: '예) 당근, 시금치, 브로콜리, 감자',
+  fruit:     '예) 사과, 바나나, 딸기, 포도',
+  fish:      '예) 고등어, 연어, 새우, 오징어',
+  meat:      '예) 소고기, 돼지고기, 닭고기',
+  grain:     '예) 쌀, 현미, 보리, 콩, 팥',
+  dairy:     '예) 달걀, 우유, 치즈, 요거트',
+  mushroom:  '예) 표고버섯, 미역, 다시마, 김',
+};
+
+document.querySelectorAll('.category-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.category-chip').forEach(c => c.classList.remove('selected'));
+    chip.classList.add('selected');
+    selectedCategory = { cat: chip.dataset.cat, en: chip.dataset.en };
+    el('searchInput').placeholder = CHIP_PLACEHOLDERS[chip.dataset.cat] || '원재료 이름을 입력하세요';
+    el('searchInput').focus();
+  });
+});
+
+/* ── 검색 진입점 ── */
+el('searchBtn').addEventListener('click', handleSearch);
+el('searchInput').addEventListener('keydown', e => { if (e.key === 'Enter') handleSearch(); });
+
+async function handleSearch() {
+  const query = el('searchInput').value.trim();
+  if (!query) { el('searchInput').focus(); return; }
+
+  el('searchBtn').disabled = true;
+  showLoading();
+
+  try {
+    if (currentMode === 'barcode' || isBarcode(query)) {
+      await searchByBarcode(query);
+    } else if (currentMode === 'processed') {
+      await searchProcessed(query);
+    } else if (currentMode === 'raw') {
+      await searchRaw(query);
+    } else if (KOREAN_CUISINE_KEYS.includes(selectedCuisine) || (selectedCuisine === null && isKorean(query))) {
+      await searchKorean(query);
+    } else {
+      await searchGlobal(query, selectedCuisine);
+    }
+  } catch (err) {
+    showError('네트워크 오류가 발생했습니다. 인터넷 연결을 확인해주세요.');
+    console.error(err);
+  } finally {
+    el('searchBtn').disabled = false;
+  }
+}
+
+/* ── 바코드 검색 (Open Food Facts) ── */
+async function searchByBarcode(barcode) {
+  const res  = await fetch(`${CONFIG.ENDPOINTS.OPEN_FOOD_FACTS}/${barcode.trim()}.json`);
+  const data = await res.json();
+
+  if (data.status !== 1 || !data.product) { showEmpty(); return; }
+
+  const p = data.product;
+  const n = p.nutriments || {};
+
+  renderResult({
+    name:            p.product_name_ko || p.product_name || p.brands || '알 수 없는 제품',
+    source:          'Open Food Facts (가공식품)',
+    nutrition:       offNutriments(n),
+    ingredientsText: p.ingredients_text_ko || p.ingredients_text || null,
+    ingredients:     [],
+    recipeDetail:    null,
+    showFallback:    false,
+  });
+}
+
+/* ── 국내 주요 가공식품 한글→영문 매핑 (Open Food Facts 검색용) ── */
+const PROCESSED_KO_EN_MAP = {
+  // 농심
+  '새우깡': 'nongshim shrimp cracker', '감자깡': 'nongshim potato cracker',
+  '옥수수깡': 'nongshim corn cracker', '고구마깡': 'nongshim sweet potato cracker',
+  '포테토칩': 'nongshim potato chip', '신라면': 'shin ramyun', '너구리': 'nongshim neoguri',
+  '안성탕면': 'nongshim ansungtangmyon', '짜파게티': 'chapagetti', '육개장사발면': 'yukgaejang',
+  // 오리온
+  '초코파이': 'orion choco pie', '포카칩': 'kkobuk chip potato', '오징어땅콩': 'squid peanut',
+  '다이제': 'orion digestive', '촉촉한초코칩': 'orion soft choco chip',
+  // 해태
+  '홈런볼': 'haitai homerunball', '에이스': 'haitai ace cracker', '부라보콘': 'haitai bravo cone',
+  '허니버터칩': 'haitai honey butter chip', '빠다코코낫': 'haitai butter coconut',
+  // 롯데
+  '빼빼로': 'lotte pepero', '칸쵸': 'lotte kancho', '꼬깔콘': 'lotte corn chip',
+  '자일리톨껌': 'lotte xylitol gum', '가나초콜릿': 'lotte ghana chocolate',
+  '설레임': 'lotte seolleim', '월드콘': 'lotte world cone',
+  // 크라운
+  '조리퐁': 'crown joripoong', '참쌀설병': 'crown chapssal', '쿠크다스': 'crown kukudas',
+  '산도': 'crown sando', '버터링': 'crown buttering',
+  // 삼양
+  '불닭볶음면': 'samyang buldak', '삼양라면': 'samyang ramen', '짜짜로니': 'samyang jjajalong',
+  // 기타
+  '초코칩쿠키': 'chocolate chip cookie', '버터쿠키': 'butter cookie',
+  '메로나': 'binggrae melona', '바나나맛우유': 'binggrae banana milk',
+  '투게더': 'binggrae together ice cream', '빙그레': 'binggrae',
+  '오레오': 'oreo', '프링글스': 'pringles', '도리토스': 'doritos',
+  '하겐다즈': 'haagen dazs', '킷캣': 'kit kat',
+};
+
+/* ── 가공식품·과자 검색 ── */
+async function searchProcessed(query) {
+  // 1차: 식약처 DB + Open Food Facts 일반검색 + USDA 병렬 조회
+  const [korData, offData, usdaData] = await Promise.allSettled([
+    fetchKoreanNutrition(query),
+    fetchOpenFoodFactsByName(query),
+    fetchUSDA(query),
+  ]);
+
+  let nutrition       = korData.value || offData.value || usdaData.value || null;
+  let ingredientsText = null;
+  let offKoResult     = null;
+
+  // 2차 폴백: Open Food Facts 한국 제품 전용 검색
+  if (!nutrition || !korData.value) {
+    offKoResult = await fetchOpenFoodFactsKorea(query);
+    if (!nutrition && offKoResult) nutrition = offKoResult.nutrition;
+    if (offKoResult?.ingredientsText) ingredientsText = offKoResult.ingredientsText;
+  }
+
+  // 3차 폴백: 한글→영문 매핑으로 Open Food Facts 재검색 (새우깡 등 국내 스낵)
+  if (!nutrition && isKorean(query)) {
+    const enQuery = PROCESSED_KO_EN_MAP[query.trim()];
+    if (enQuery) {
+      console.log(`[OOF 영문변환] "${query}" → "${enQuery}" 로 재검색`);
+      const offEnData = await fetchOpenFoodFactsByName(enQuery);
+      if (offEnData) {
+        nutrition = offEnData;
+        offKoResult = { nutrition: offEnData, ingredientsText: null };
+      }
+    }
+  }
+
+  if (!nutrition) {
+    console.warn(`[검색 실패] "${query}" — 식약처·OOF·USDA 모두 결과 없음. 브라우저 콘솔에서 각 API 로그를 확인하세요.`);
+    el('emptyBox').querySelector('p').innerHTML =
+      `"${query}" 검색 결과가 없습니다.<br>
+       <b>확인 방법 (F12 → 콘솔 탭)</b>: 브라우저 개발자 도구를 열면 어떤 API가 실패했는지 확인할 수 있어요.<br>
+       <br>
+       가능한 원인:<br>
+       • <strong>식약처 API 키 미승인</strong> — <a href="https://www.data.go.kr/my/myRequest.do" target="_blank">data.go.kr 마이페이지</a>에서 승인 상태 확인<br>
+       • <strong>Open Food Facts에 해당 제품 없음</strong> — 바코드 번호로 검색하면 더 정확합니다<br>
+       지금 바로 확인하려면 제품 포장지의 <strong>바코드 번호</strong>로 검색해보세요.`;
+    showEmpty();
+    return;
+  }
+
+  const enLabel = PROCESSED_KO_EN_MAP[query.trim()];
+  const sourceLabel = korData.value
+    ? '식품의약품안전처 영양DB (가공식품)'
+    : offKoResult
+      ? `Open Food Facts${enLabel ? ' (영문명 검색)' : ' (한국 제품)'}`
+      : offData.value
+        ? 'Open Food Facts'
+        : 'USDA FoodData Central';
+
+  const matchedName = korData.value?._matchedName;
+  const displayName = (matchedName && matchedName !== query)
+    ? `${query} <small style="font-size:0.75em;color:#888;font-weight:400;">(DB: ${matchedName})</small>`
+    : query;
+
+  renderResult({
+    name:            displayName,
+    source:          sourceLabel,
+    nutrition,
+    ingredientsText,
+    ingredients:     [],
+    recipeDetail:    null,
+    showFallback:    false,
+  });
+}
+
+/* ── 한글 음식 검색 ── */
+// 주요 한식→영문 매핑 (TheMealDB 검색용)
+const KOREAN_EN_MAP = {
+  '김치찌개': 'kimchi', '된장찌개': 'miso', '비빔밥': 'bibimbap',
+  '불고기': 'bulgogi',  '삼겹살': 'pork belly', '치킨': 'chicken',
+  '삼계탕': 'chicken soup', '갈비': 'beef ribs', '순두부찌개': 'tofu soup',
+  '냉면': 'noodles',    '떡볶이': 'rice cake',   '잡채': 'glass noodles',
+  '파스타': 'pasta',    '피자': 'pizza',          '스테이크': 'steak',
+  '라면': 'ramen',      '우동': 'udon',           '초밥': 'sushi',
+  // 분식
+  '김밥': 'kimbap',    '순대': 'sundae',         '어묵': 'fish cake',
+  '오뎅': 'fish cake', '만두': 'dumplings',       '부침개': 'Korean pancake',
+  '전': 'Korean pancake', '핫도그': 'corn dog',   '튀김': 'tempura',
+  '도넛': 'doughnut',  '붕어빵': 'taiyaki',
+};
+
+async function searchKorean(query) {
+  // 영양DB + 보완 영양 병렬 요청 (레시피 제거)
+  const [nutritionData, offNutrition] = await Promise.all([
+    fetchKoreanNutrition(query),
+    fetchOpenFoodFactsByName(query),
+  ]);
+
+  const finalNutrition = nutritionData || offNutrition;
+  if (!finalNutrition) { showEmpty(); return; }
+
+  const KOREAN_CUISINE_LABEL = { korean: '한식', bunsik: '분식' };
+  const cuisineTag = selectedCuisine ? ` (${KOREAN_CUISINE_LABEL[selectedCuisine] || ''})` : '';
+
+  const displayName = (nutritionData?._matchedName && nutritionData._matchedName !== query)
+    ? `${query} <small style="font-size:0.75em;color:#888;font-weight:400;">(DB: ${nutritionData._matchedName})</small>`
+    : query;
+
+  renderResult({
+    name:            displayName,
+    source:          (nutritionData ? '식품의약품안전처 영양DB' : 'Open Food Facts') + cuisineTag,
+    nutrition:       finalNutrition,
+    ingredientsText: null,
+    ingredients:     [],
+    recipeDetail:    null,
+    showFallback:    true,
+  });
+}
+
+/* ── 영문/글로벌 검색 ── */
+async function searchGlobal(query, cuisine = null) {
+  // 영양정보만 조회 (레시피 제거)
+  const [usdaRes, offRes] = await Promise.allSettled([
+    fetchUSDA(query),
+    fetchOpenFoodFactsByName(query),
+  ]);
+
+  const nutrition = usdaRes.value || offRes.value || null;
+  if (!nutrition) { showEmpty(); return; }
+
+  const CUISINE_LABEL = { western: '양식', japanese: '일식', chinese: '중식', other: '기타' };
+  const cuisineLabel  = cuisine ? ` (${CUISINE_LABEL[cuisine] || cuisine})` : '';
+
+  renderResult({
+    name:            query,
+    source:          (usdaRes.value ? 'USDA FoodData Central' : 'Open Food Facts') + cuisineLabel,
+    nutrition,
+    ingredientsText: null,
+    ingredients:     [],
+    recipeDetail:    null,
+    showFallback:    true,
+  });
+}
+
+/* ── 원재료 검색 ── */
+// 한글 원재료 → 영문 매핑 (USDA Foundation Foods 검색용)
+const RAW_KO_EN_MAP = {
+  // 채소
+  '당근': 'carrot', '브로콜리': 'broccoli', '시금치': 'spinach',
+  '양파': 'onion', '감자': 'potato', '고구마': 'sweet potato',
+  '토마토': 'tomato', '오이': 'cucumber', '상추': 'lettuce',
+  '배추': 'napa cabbage', '무': 'radish', '파': 'green onion',
+  '마늘': 'garlic', '생강': 'ginger', '고추': 'chili pepper',
+  '피망': 'bell pepper', '애호박': 'zucchini', '가지': 'eggplant',
+  '버섯': 'mushroom', '표고버섯': 'shiitake mushroom', '느타리': 'oyster mushroom',
+  '콩나물': 'soybean sprout', '숙주': 'mung bean sprout',
+  // 과일
+  '사과': 'apple', '배': 'pear', '바나나': 'banana', '딸기': 'strawberry',
+  '포도': 'grape', '귤': 'mandarin orange', '오렌지': 'orange',
+  '수박': 'watermelon', '참외': 'oriental melon', '복숭아': 'peach',
+  '블루베리': 'blueberry', '키위': 'kiwi', '망고': 'mango',
+  '레몬': 'lemon', '자몽': 'grapefruit',
+  // 생선·해산물
+  '고등어': 'mackerel', '연어': 'salmon', '참치': 'tuna',
+  '조기': 'croaker', '갈치': 'hairtail', '도미': 'sea bream',
+  '새우': 'shrimp', '오징어': 'squid', '낙지': 'octopus',
+  '꽃게': 'blue crab', '전복': 'abalone', '굴': 'oyster',
+  '바지락': 'clam', '홍합': 'mussel', '미역': 'seaweed',
+  '다시마': 'kelp', '김': 'dried seaweed',
+  // 육류
+  '소고기': 'beef', '돼지고기': 'pork', '닭고기': 'chicken',
+  '양고기': 'lamb', '오리고기': 'duck',
+  '삼겹살': 'pork belly', '등심': 'sirloin', '안심': 'tenderloin',
+  // 곡류·두류
+  '쌀': 'white rice', '현미': 'brown rice', '보리': 'barley',
+  '밀': 'wheat', '옥수수': 'corn', '귀리': 'oats',
+  '콩': 'soybean', '팥': 'adzuki bean', '두부': 'tofu',
+  '녹두': 'mung bean', '렌틸': 'lentil',
+  // 달걀·유제품
+  '달걀': 'egg', '계란': 'egg', '우유': 'milk',
+  '치즈': 'cheese', '요거트': 'yogurt', '버터': 'butter',
+};
+
+async function searchRaw(query) {
+  const enQuery = RAW_KO_EN_MAP[query] || (isKorean(query) ? null : query);
+
+  // 영양정보만 조회 (레시피는 음식·요리 탭 전용)
+  const [korNutrition, usdaNutrition] = await Promise.all([
+    fetchKoreanNutrition(query),
+    enQuery ? fetchUSDAraw(enQuery) : Promise.resolve(null),
+  ]);
+
+  const nutrition = korNutrition || usdaNutrition;
+  if (!nutrition) { showEmpty(); return; }
+
+  renderResult({
+    name:            query,
+    source:          korNutrition ? '식품의약품안전처 영양DB' : 'USDA FoodData Central (Foundation Foods)',
+    nutrition,
+    ingredientsText: null,
+    ingredients:     [],
+    recipeDetail:    null,
+    relatedMeals:    null,
+    isRaw:           true,
+    showFallback:    false,
+  });
+}
+
+// USDA Foundation/SR Legacy (원재료 전용, "raw" 키워드 포함)
+async function fetchUSDAraw(query) {
+  try {
+    const url  = `${CONFIG.ENDPOINTS.USDA}?query=${encodeURIComponent(query + ' raw')}&api_key=${CONFIG.USDA_API_KEY}&pageSize=1&dataType=Foundation,SR%20Legacy`;
+    const res  = await fetch(url);
+    const data = await res.json();
+    if (!data.foods || data.foods.length === 0) {
+      // raw 결과 없으면 키워드만으로 재시도
+      const res2  = await fetch(`${CONFIG.ENDPOINTS.USDA}?query=${encodeURIComponent(query)}&api_key=${CONFIG.USDA_API_KEY}&pageSize=1&dataType=Foundation,SR%20Legacy`);
+      const data2 = await res2.json();
+      if (!data2.foods || data2.foods.length === 0) return null;
+      return usdaNutrientMap(data2.foods[0]);
+    }
+    return usdaNutrientMap(data.foods[0]);
+  } catch { return null; }
+}
+
+function usdaNutrientMap(food) {
+  const nmap = {};
+  (food.foodNutrients || []).forEach(n => { nmap[n.nutrientName] = n.value; });
+  return {
+    calories:     nmap['Energy'] ?? null,
+    carbs:        nmap['Carbohydrate, by difference'] ?? null,
+    protein:      nmap['Protein'] ?? null,
+    fat:          nmap['Total lipid (fat)'] ?? null,
+    sugar:        nmap['Sugars, total including NLEA'] ?? null,
+    sodium:       nmap['Sodium, Na'] ?? null,
+    fiber:        nmap['Fiber, total dietary'] ?? null,
+    saturatedFat: nmap['Fatty acids, total saturated'] ?? null,
+    cholesterol:  nmap['Cholesterol'] ?? null,
+    calcium:      nmap['Calcium, Ca'] ?? null,
+    iron:         nmap['Iron, Fe'] ?? null,
+    vitaminC:     nmap['Vitamin C, total ascorbic acid'] ?? null,
+    vitaminA:     nmap['Vitamin A, RAE'] ?? null,
+    potassium:    nmap['Potassium, K'] ?? null,
+    vitaminK:     nmap['Vitamin K (phylloquinone)'] ?? null,
+    folate:       nmap['Folate, total'] ?? null,
+  };
+}
+
+/* ── 번역 유틸 ──
+   1차: Google Translate 비공식 무료 엔드포인트 (높은 품질, 5000자 지원)
+   2차: MyMemory 폴백 (Google 차단 시 자동 전환)
+─────────────────────────────────────────────── */
+async function translateToKorean(text) {
+  if (!text || !text.trim()) return '';
+  // 1차: Google Translate (비공식, 개인 프로젝트용 무료)
+  try {
+    const url  = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&q=${encodeURIComponent(text.slice(0, 5000))}`;
+    const res  = await fetch(url);
+    if (!res.ok) throw new Error('google-translate-failed');
+    const data = await res.json();
+    const result = data[0].map(s => s[0]).join('');
+    if (result) return result;
+    throw new Error('empty-result');
+  } catch {
+    // 2차 폴백: MyMemory
+    try {
+      const url  = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 490))}&langpair=en|ko`;
+      const res  = await fetch(url);
+      const data = await res.json();
+      return data.responseStatus === 200 ? (data.responseData.translatedText || '') : '';
+    } catch { return ''; }
+  }
+}
+
+// 배열을 줄바꿈으로 묶어 한 번에 번역 (Google 기준 3000자, 초과 시 재귀 분할)
+async function translateArray(texts) {
+  if (!texts.length) return [];
+  const trimmed = texts.map(t => t.slice(0, 150).replace(/\n/g, ' '));
+  const joined  = trimmed.join('\n');
+  if (joined.length <= 3000) {
+    const result = await translateToKorean(joined);
+    const parts  = result.split('\n').map(s => s.trim());
+    return texts.map((_, i) => parts[i] || '');
+  }
+  const mid = Math.ceil(texts.length / 2);
+  const [left, right] = await Promise.all([
+    translateArray(texts.slice(0, mid)),
+    translateArray(texts.slice(mid)),
+  ]);
+  return [...left, ...right];
+}
+
+// 레시피 상세 전체 번역 (이름 + 재료 + 조리 단계)
+async function translateRecipeDetail(detail) {
+  const ings  = detail.ingredients.slice(0, 15);
+  const steps = detail.steps.slice(0, 10);
+  const [korName, korIngredients, korSteps] = await Promise.all([
+    translateToKorean(detail.name),
+    translateArray(ings),
+    translateArray(steps),
+  ]);
+  return { ...detail, korName, korIngredients, korSteps };
+}
+
+/* ── API 호출 함수들 ── */
+
+// Open Food Facts nutriments 파싱 공통
+function offNutriments(n) {
+  return {
+    calories:     n['energy-kcal_100g'] ?? n['energy-kcal'] ?? null,
+    carbs:        n['carbohydrates_100g'] ?? null,
+    protein:      n['proteins_100g'] ?? null,
+    fat:          n['fat_100g'] ?? null,
+    sugar:        n['sugars_100g'] ?? null,
+    sodium:       n['sodium_100g'] != null ? n['sodium_100g'] * 1000 : null,
+    fiber:        n['fiber_100g'] ?? null,
+    saturatedFat: n['saturated-fat_100g'] ?? null,
+    transFat:     n['trans-fat_100g'] ?? null,
+    cholesterol:  n['cholesterol_100g'] != null ? n['cholesterol_100g'] * 1000 : null,
+  };
+}
+
+// 식약처 영양성분 DB (일반음식 + 가공식품 통합, CORS 프록시 경유)
+async function fetchKoreanNutrition(query) {
+  if (CONFIG.PUBLIC_DATA_API_KEY === 'YOUR_PUBLIC_DATA_API_KEY') return null;
+  try {
+    const params = new URLSearchParams({
+      serviceKey: CONFIG.PUBLIC_DATA_API_KEY,
+      pageNo: '1', numOfRows: '20', type: 'json', foodNm: query,
+    });
+    const apiUrl   = `https://apis.data.go.kr/1471000/FoodNtrCpntDbInfo02/getFoodNtrCpntDbInq1?${params}`;
+    const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(apiUrl)}`;
+    const res      = await fetch(proxyUrl);
+    if (!res.ok) {
+      console.error('[식약처] CORS 프록시 응답 오류:', res.status, res.statusText);
+      return null;
+    }
+    const wrapper  = await res.json();
+    if (!wrapper.contents) {
+      console.error('[식약처] 프록시에서 빈 contents 반환. 프록시 상태:', wrapper.status);
+      return null;
+    }
+    const body = JSON.parse(wrapper.contents);
+
+    // API 키 미승인 / 에러 감지
+    const header = body?.response?.header;
+    if (header) {
+      const code = header.resultCode || header.errCode;
+      if (code && code !== '00') {
+        console.error(`[식약처] API 오류 코드 ${code}: ${header.resultMsg || header.errMsg}`);
+        if (['30','31','32','33','34','99'].includes(String(code))) {
+          console.warn('[식약처] API 키가 미승인 상태이거나 유효하지 않습니다. data.go.kr 마이페이지에서 승인 상태를 확인하세요.');
+        }
+        return null;
+      }
+    }
+
+    const items    = body?.response?.body?.items || body?.body?.items;
+    console.log(`[식약처] "${query}" 검색 결과: ${items ? items.length : 0}건`);
+    if (!items || items.length === 0) return null;
+
+    // 이름 유사도 기반으로 가장 잘 맞는 항목 선택
+    const q = query.trim().toLowerCase();
+    const best = items.reduce((acc, item) => {
+      const name = (item.FOOD_NM_KR || '').toLowerCase();
+      // 완전 일치 > 시작 일치 > 포함 > 나머지
+      const score = name === q ? 3 : name.startsWith(q) ? 2 : name.includes(q) ? 1 : 0;
+      return score > acc.score ? { item, score } : acc;
+    }, { item: items[0], score: -1 });
+
+    const i = best.item;
+    return {
+      calories:     parseFloat(i.AMT_NUM1)  || null,
+      protein:      parseFloat(i.AMT_NUM3)  || null,
+      fat:          parseFloat(i.AMT_NUM4)  || null,
+      carbs:        parseFloat(i.AMT_NUM7)  || null,
+      sugar:        parseFloat(i.AMT_NUM8)  || null,
+      fiber:        parseFloat(i.AMT_NUM10) || null,
+      sodium:       parseFloat(i.AMT_NUM13) || null,
+      // 가공식품 추가 필드
+      saturatedFat: parseFloat(i.AMT_NUM5)  || null,
+      cholesterol:  parseFloat(i.AMT_NUM6)  || null,
+      calcium:      parseFloat(i.AMT_NUM14) || null,
+      iron:         parseFloat(i.AMT_NUM15) || null,
+      vitaminA:     parseFloat(i.AMT_NUM16) || null,
+      vitaminC:     parseFloat(i.AMT_NUM17) || null,
+      _matchedName: i.FOOD_NM_KR || null,
+    };
+  } catch (e) {
+    console.error('[식약처] 요청 실패:', e.message);
+    return null;
+  }
+}
+
+// USDA FoodData Central
+async function fetchUSDA(query) {
+  try {
+    const url  = `${CONFIG.ENDPOINTS.USDA}?query=${encodeURIComponent(query)}&api_key=${CONFIG.USDA_API_KEY}&pageSize=1`;
+    const res  = await fetch(url);
+    const data = await res.json();
+    if (!data.foods || data.foods.length === 0) return null;
+    return usdaNutrientMap(data.foods[0]);
+  } catch { return null; }
+}
+
+// TheMealDB (글로벌 레시피)
+async function fetchMealDB(query) {
+  try {
+    const res  = await fetch(`${CONFIG.ENDPOINTS.MEAL_DB}?s=${encodeURIComponent(query)}`);
+    const data = await res.json();
+    if (!data.meals || data.meals.length === 0) return null;
+
+    const meal = data.meals[0];
+    const ingredients = [];
+    for (let i = 1; i <= 20; i++) {
+      const ing     = meal[`strIngredient${i}`];
+      const measure = meal[`strMeasure${i}`];
+      if (ing && ing.trim()) {
+        ingredients.push(measure ? `${measure.trim()} ${ing.trim()}` : ing.trim());
+      }
+    }
+
+    const steps = (meal.strInstructions || '')
+      .split(/\r?\n+/)
+      .map(s => s.replace(/^step\s*\d+[:.]\s*/i, '').trim())
+      .filter(s => s.length > 8);
+
+    return { name: meal.strMeal, image: meal.strMealThumb || null, ingredients, steps };
+  } catch { return null; }
+}
+
+// 분류 선택 시: 이름 검색 먼저, 결과 없으면 지역 필터로 보완
+async function fetchMealDBWithAreaHint(query, areas) {
+  const byName = await fetchMealDB(query);
+  if (byName) return byName;
+  for (const area of areas) {
+    const byArea = await fetchFirstMealInArea(area, query);
+    if (byArea) return byArea;
+  }
+  return null;
+}
+
+// TheMealDB 지역 필터에서 이름 부분 일치하는 첫 메뉴 반환
+async function fetchFirstMealInArea(area, query) {
+  try {
+    const res  = await fetch(`${CONFIG.ENDPOINTS.MEAL_DB_FILTER}?a=${encodeURIComponent(area)}`);
+    const data = await res.json();
+    if (!data.meals || !data.meals.length) return null;
+    const q     = query.toLowerCase().trim();
+    const match = data.meals.find(m => m.strMeal.toLowerCase().includes(q));
+    return match ? fetchMealDetail(match.idMeal) : null;
+  } catch { return null; }
+}
+
+// TheMealDB 재료 기반 요리 목록 + 첫 번째 레시피 상세 (번역 포함)
+async function fetchMealsByIngredient(ingredient) {
+  try {
+    const res  = await fetch(`${CONFIG.ENDPOINTS.MEAL_DB_FILTER}?i=${encodeURIComponent(ingredient)}`);
+    const data = await res.json();
+    if (!data.meals || data.meals.length === 0) return null;
+    const list = data.meals.slice(0, 4);
+
+    // 썸네일 이름 번역 + 첫 레시피 상세 가져오기 병렬
+    const [rawDetail, korNames] = await Promise.all([
+      fetchMealDetail(list[0].idMeal),
+      translateArray(list.map(m => m.strMeal)),
+    ]);
+    if (!rawDetail) return null;
+
+    const detail      = await translateRecipeDetail(rawDetail);
+    const listWithKor = list.map((m, i) => ({ ...m, korName: korNames[i] || '' }));
+    return { list: listWithKor, detail };
+  } catch { return null; }
+}
+
+// TheMealDB 개별 레시피 상세
+async function fetchMealDetail(id) {
+  try {
+    const res  = await fetch(`${CONFIG.ENDPOINTS.MEAL_DB_LOOKUP}?i=${id}`);
+    const data = await res.json();
+    return data.meals ? parseMealDetail(data.meals[0]) : null;
+  } catch { return null; }
+}
+
+function parseMealDetail(meal) {
+  const ingredients = [];
+  for (let i = 1; i <= 20; i++) {
+    const ing     = meal[`strIngredient${i}`];
+    const measure = meal[`strMeasure${i}`];
+    if (ing && ing.trim()) {
+      ingredients.push(measure ? `${measure.trim()} ${ing.trim()}` : ing.trim());
+    }
+  }
+  const steps = (meal.strInstructions || '')
+    .split(/\r?\n+/)
+    .map(s => s.replace(/^step\s*\d+[:.]\s*/i, '').trim())
+    .filter(s => s.length > 8);
+  return { id: meal.idMeal, name: meal.strMeal, image: meal.strMealThumb || null, ingredients, steps };
+}
+
+// Spoonacular 레시피 검색 (폴백용, 150건/일 무료)
+async function fetchSpoonacular(query) {
+  const key = CONFIG.SPOONACULAR_API_KEY;
+  if (!key || key === 'YOUR_SPOONACULAR_KEY') return null;
+  try {
+    const searchRes = await fetch(
+      `${CONFIG.ENDPOINTS.SPOONACULAR_SEARCH}?query=${encodeURIComponent(query)}&number=1&addRecipeInformation=true&apiKey=${key}`
+    );
+    const searchData = await searchRes.json();
+    const results = searchData.results;
+    if (!results || results.length === 0) return null;
+    const r = results[0];
+    // 상세 정보 (재료 + 단계)
+    const infoRes = await fetch(
+      `${CONFIG.ENDPOINTS.SPOONACULAR_INFO}/${r.id}/information?apiKey=${key}`
+    );
+    const info = await infoRes.json();
+    const ingredients = (info.extendedIngredients || []).map(i => i.original || i.name);
+    const steps = (info.analyzedInstructions?.[0]?.steps || []).map(s => s.step);
+    if (steps.length === 0 && ingredients.length === 0) return null;
+    return {
+      id: String(r.id),
+      name: info.title || r.title,
+      image: info.image || r.image || null,
+      ingredients,
+      steps,
+    };
+  } catch { return null; }
+}
+
+// 썸네일 클릭 시 레시피 교체 (전역 함수, onclick에서 호출)
+async function loadMealDetail(id) {
+  document.querySelectorAll('.meal-thumb-card').forEach(c => {
+    c.classList.toggle('active', c.dataset.id === String(id));
+  });
+  el('recipeCard').style.display = '';
+  el('recipeCardTitle').textContent = '번역 중...';
+  el('recipeBody').innerHTML = `<div class="translate-loading">
+    <div class="spinner" style="margin:0 auto 0.5rem"></div>레시피를 번역하는 중입니다...
+  </div>`;
+  const rawDetail = await fetchMealDetail(id);
+  if (rawDetail) {
+    const detail = await translateRecipeDetail(rawDetail);
+    renderRecipeCard(detail);
+  }
+}
+
+function renderRecipeCard(detail) {
+  el('recipeCard').style.display = '';
+
+  // 제목: 한글 (영문)
+  const korName = detail.korName || '';
+  const engName = detail.name   || '';
+  el('recipeCardTitle').innerHTML = korName
+    ? `${korName} <span class="recipe-title-en">(${engName})</span>`
+    : engName;
+
+  const imgHtml = detail.image
+    ? `<img src="${detail.image}" alt="${engName}" class="recipe-image" loading="lazy" />`
+    : '';
+
+  // 재료: 한글 주표기 + 영문 보조
+  const ings    = detail.ingredients    || [];
+  const korIngs = detail.korIngredients || [];
+  const ingHtml = ings.length > 0
+    ? `<div class="ingredients-list" style="margin-bottom:1rem">
+        ${ings.map((ing, i) => korIngs[i]
+          ? `<span class="ingredient-tag-bi">
+               <span class="ing-ko">${korIngs[i]}</span>
+               <span class="ing-en">${ing}</span>
+             </span>`
+          : `<span class="ingredient-tag">${ing}</span>`
+        ).join('')}
+       </div>`
+    : '';
+
+  // 조리 단계: 한글 주표기 + 영문 보조
+  const steps    = detail.steps    || [];
+  const korSteps = detail.korSteps || [];
+  const stepHtml = steps.length > 0
+    ? `<ol class="recipe-steps">
+        ${steps.map((step, i) => `
+          <li>
+            <div>
+              ${korSteps[i] ? `<span class="step-ko">${korSteps[i]}</span>` : ''}
+              <span class="${korSteps[i] ? 'step-en' : ''}">${step}</span>
+            </div>
+          </li>`).join('')}
+       </ol>`
+    : '<p class="no-data">레시피 단계 정보가 없습니다.</p>';
+
+  el('recipeBody').innerHTML = imgHtml + ingHtml + stepHtml;
+}
+
+// Open Food Facts 음식명 검색 (영양 보완용)
+async function fetchOpenFoodFactsByName(query) {
+  try {
+    const url  = `${CONFIG.ENDPOINTS.OPEN_FOOD_FACTS_SEARCH}?search_terms=${encodeURIComponent(query)}&json=true&page_size=1&fields=nutriments,product_name`;
+    const res  = await fetch(url);
+    const data = await res.json();
+    const products = data.products || [];
+    console.log(`[OOF 일반] "${query}" 검색 결과: ${products.length}건`);
+    if (products.length === 0) return null;
+    const n = products[0].nutriments || {};
+    const kcal = n['energy-kcal_100g'] ?? n['energy-kcal'];
+    if (!kcal) console.log('[OOF 일반] 칼로리 정보 없음, 해당 제품 제외');
+    return kcal ? offNutriments(n) : null;
+  } catch (e) {
+    console.error('[OOF 일반] 요청 실패:', e.message);
+    return null;
+  }
+}
+
+// Open Food Facts 한국 제품 전용 검색 (국가 필터 포함)
+async function fetchOpenFoodFactsKorea(query) {
+  try {
+    // 한국 국가 필터로 검색 → 더 많은 결과로 가장 칼로리 있는 제품 선택
+    const url = `${CONFIG.ENDPOINTS.OPEN_FOOD_FACTS_SEARCH}?search_terms=${encodeURIComponent(query)}&tagtype_0=countries&tag_contains_0=contains&tag_0=south-korea&json=true&page_size=5&fields=nutriments,product_name,product_name_ko,ingredients_text_ko,ingredients_text`;
+    const res  = await fetch(url);
+    const data = await res.json();
+    const allProducts = data.products || [];
+    const products = allProducts.filter(p => {
+      const n = p.nutriments || {};
+      return (n['energy-kcal_100g'] ?? n['energy-kcal']);
+    });
+    console.log(`[OOF 한국] "${query}" 검색 결과: 전체 ${allProducts.length}건, 칼로리 있는 제품 ${products.length}건`);
+    if (products.length === 0) return null;
+    const p = products[0];
+    return {
+      nutrition:       offNutriments(p.nutriments || {}),
+      ingredientsText: p.ingredients_text_ko || p.ingredients_text || null,
+      productName:     p.product_name_ko || p.product_name || null,
+    };
+  } catch { return null; }
+}
+
+/* ── 결과 렌더링 ── */
+function renderResult({ name, source, nutrition, ingredientsText, ingredients, recipeDetail, relatedMeals, isRaw, showFallback }) {
+  resetUI();
+
+  el('resultFoodName').innerHTML = name
+    + (isRaw ? '<span class="raw-badge">원재료</span>' : '');
+  el('resultSource').textContent   = source;
+  el('calorieValue').textContent   = nutrition.calories ? Math.round(nutrition.calories) : '-';
+
+  // 주요 6개 영양소
+  const mainItems = [
+    ['탄수화물', 'Carbohydrates', fmt(nutrition.carbs)],
+    ['단백질',   'Protein',       fmt(nutrition.protein)],
+    ['지방',     'Fat',           fmt(nutrition.fat)],
+    ['나트륨',   'Sodium',        fmt(nutrition.sodium, 'mg', 0)],
+    ['당류',     'Sugars',        fmt(nutrition.sugar)],
+    ['식이섬유', 'Fiber',         fmt(nutrition.fiber)],
+  ];
+  el('nutritionGrid').innerHTML = mainItems
+    .map(([label, labelEn, val]) => `
+      <div class="nutrition-item">
+        <span class="nut-label">${label}<span class="nut-label-en">${labelEn}</span></span>
+        <span class="nut-value">${val}</span>
+      </div>`)
+    .join('');
+
+  // 상세 영양소 (원재료 탭은 칼륨·비타민K·엽산 추가)
+  const detailItems = [
+    ['포화지방',   'Saturated Fat',  fmt(nutrition.saturatedFat)],
+    ['트랜스지방', 'Trans Fat',      fmt(nutrition.transFat)],
+    ['콜레스테롤', 'Cholesterol',    fmt(nutrition.cholesterol, 'mg', 0)],
+    ['칼슘',       'Calcium',        fmt(nutrition.calcium, 'mg', 0)],
+    ['칼륨',       'Potassium',      fmt(nutrition.potassium, 'mg', 0)],
+    ['철분',       'Iron',           fmt(nutrition.iron, 'mg', 1)],
+    ['비타민C',    'Vitamin C',      fmt(nutrition.vitaminC, 'mg', 1)],
+    ['비타민A',    'Vitamin A',      fmt(nutrition.vitaminA, 'μg', 0)],
+    ['비타민K',    'Vitamin K',      fmt(nutrition.vitaminK, 'μg', 1)],
+    ['엽산',       'Folate',         fmt(nutrition.folate, 'μg', 0)],
+  ].filter(([,, v]) => v !== '-');
+
+  if (detailItems.length > 0) {
+    el('nutritionDetail').innerHTML = detailItems
+      .map(([label, labelEn, val]) => `
+        <div class="nutrition-item">
+          <span class="nut-label">${label}<span class="nut-label-en">${labelEn}</span></span>
+          <span class="nut-value">${val}</span>
+        </div>`)
+      .join('');
+    el('nutritionToggleWrap').style.display = 'block';
+  }
+
+  // 재료
+  if (ingredients.length > 0) {
+    el('ingredientsCard').style.display = '';
+    el('ingredientsBody').innerHTML = `<div class="ingredients-list">
+      ${ingredients.map(i => `<span class="ingredient-tag">${i}</span>`).join('')}
+    </div>`;
+  } else if (ingredientsText) {
+    el('ingredientsCard').style.display = '';
+    el('ingredientsBody').innerHTML = `<p class="ingredients-raw">${ingredientsText}</p>`;
+  }
+
+  // 원재료 탭: 재료로 만들 수 있는 요리 썸네일 그리드 (한글 이름 우선 표시)
+  if (relatedMeals && relatedMeals.length > 0) {
+    el('relatedMealsCard').style.display = '';
+    el('relatedMealsGrid').innerHTML = relatedMeals.map((m, idx) => `
+      <button class="meal-thumb-card ${idx === 0 ? 'active' : ''}"
+              data-id="${m.idMeal}"
+              onclick="loadMealDetail('${m.idMeal}')">
+        <img src="${m.strMealThumb}/preview" alt="${m.strMeal}" loading="lazy" />
+        <span>${m.korName || m.strMeal}</span>
+      </button>`).join('');
+  }
+
+  // 레시피 카드 (번역된 recipeDetail 사용)
+  if (recipeDetail) {
+    renderRecipeCard(recipeDetail);
+  } else if (showFallback) {
+    const plainName = name.replace(/<[^>]+>/g, '');
+    const naverUrl  = `https://search.naver.com/search.naver?query=${encodeURIComponent(plainName + ' 레시피')}`;
+    const manUrl    = `https://www.10000recipe.com/recipe/list.html?q=${encodeURIComponent(plainName)}`;
+    el('recipeFallbackCard').style.display = '';
+    el('recipeFallbackBody').innerHTML = `
+      <div class="external-recipe-links">
+        <a href="${naverUrl}" target="_blank" rel="noopener" class="external-recipe-link">
+          🔍 네이버 레시피 검색
+        </a>
+        <a href="${manUrl}" target="_blank" rel="noopener" class="external-recipe-link">
+          🍳 만개의레시피에서 찾기
+        </a>
+      </div>`;
+  }
+
+  el('resultSection').style.display = 'block';
+}
+
+/* ── 영양소 더보기 토글 ── */
+el('nutritionToggle').addEventListener('click', () => {
+  const detail = el('nutritionDetail');
+  const open   = detail.classList.toggle('open');
+  el('nutritionToggle').textContent = open ? '상세 영양소 접기 ▴' : '상세 영양소 더보기 ▾';
+});
+</script>
+</body>
+</html>
